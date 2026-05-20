@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from easy_social import create_app
+from easy_social.captcha import SESSION_CAPTCHA_KEY
 from easy_social.extensions import db
 
 
@@ -33,12 +34,17 @@ def client(app):
 
 
 def register(client, username: str, email: str | None = None, password: str = "password"):
+    assert client.get("/auth/captcha.png").status_code == 200
+    with client.session_transaction() as sess:
+        code = sess.get(SESSION_CAPTCHA_KEY)
+    assert code, "captcha session not set after loading /auth/captcha.png"
     return client.post(
         "/auth/register",
         data={
             "username": username,
             "email": email or f"{username}@example.com",
             "password": password,
+            "captcha": code,
         },
         follow_redirects=True,
     )

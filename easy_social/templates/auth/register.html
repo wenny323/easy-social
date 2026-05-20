@@ -16,6 +16,20 @@
         Password
         <input name="password" type="password" autocomplete="new-password" required>
       </label>
+      <label class="captcha-block">
+        Verification code
+        <span class="captcha-row">
+          <img
+            id="captcha-image"
+            src="{{ url_for('auth.captcha_image') }}"
+            alt="Verification code image"
+            width="220"
+            height="80"
+          >
+          <button type="button" class="link-button captcha-refresh" data-captcha-refresh>New image</button>
+        </span>
+        <input name="captcha" autocomplete="off" maxlength="10" required placeholder="Enter the characters shown">
+      </label>
       <button type="submit">Register</button>
     </form>
     <p class="muted">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>

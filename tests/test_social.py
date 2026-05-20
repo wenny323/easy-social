@@ -5,6 +5,7 @@ from io import BytesIO
 import pytest
 from sqlalchemy import event
 
+from easy_social.captcha import SESSION_CAPTCHA_KEY
 from easy_social.extensions import db
 from easy_social.models import Comment, Post, User
 from scripts.import_fake_data import DEFAULT_DATA_DIR, import_fake_data
@@ -27,6 +28,44 @@ def test_register_login_and_create_text_post(client, app):
         post = Post.query.filter_by(author_id=user.id).one()
         assert post.body == "Hello world"
         assert post.media_filename is None
+
+
+def test_register_rejects_wrong_captcha(client, app):
+    client.get("/auth/captcha.png")
+    with client.session_transaction() as sess:
+        code = sess[SESSION_CAPTCHA_KEY]
+    wrong = "XXXXX" if code != "XXXXX" else "YYYYY"
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "alice",
+            "email": "alice@example.com",
+            "password": "password",
+            "captcha": wrong,
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Verification code" in response.data
+    with app.app_context():
+        assert User.query.filter_by(username="alice").first() is None
+
+
+def test_register_requires_captcha_session(client, app):
+    response = client.post(
+        "/auth/register",
+        data={
+            "username": "alice",
+            "email": "alice@example.com",
+            "password": "password",
+            "captcha": "ABCDE",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Verification code" in response.data
+    with app.app_context():
+        assert User.query.filter_by(username="alice").first() is None
 
 
 def test_create_image_post(client, app):

@@ -82,5 +82,16 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("form.composer").forEach(setupComposer);
+
+    document.querySelectorAll("[data-captcha-refresh]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const img = document.getElementById("captcha-image");
+        if (!img) {
+          return;
+        }
+        const base = img.src.split("?")[0];
+        img.src = base + "?t=" + Date.now();
+      });
+    });
   });
 })();

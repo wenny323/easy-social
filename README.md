@@ -105,6 +105,10 @@ The Selenium UI tests run against a temporary live Flask server. By default they
 use headless Chrome. Set `SELENIUM_BROWSER=firefox` for Firefox or
 `SELENIUM_HEADLESS=0` to watch the browser.
 
+Registration uses an image CAPTCHA. UI tests configure `CAPTCHA_FIXED_ANSWER`
+so the browser can submit a known code without OCR. **Do not** set this in
+production.
+
 ## CI
 
 GitHub Actions runs separate workflows:
