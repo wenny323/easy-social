@@ -7,10 +7,44 @@
     <div>
       <a class="username" href="{{ url_for('social.profile', username=content.author.username) }}">@{{ content.author.username }}</a>
       <span class="muted">{{ content.created_at.strftime("%Y-%m-%d %H:%M") }}</span>
+      {% if content.is_poll %}<span class="poll-badge">Poll</span>{% endif %}
     </div>
   </header>
   {% if content.body %}
     <p class="post-body">{{ content.body }}</p>
+  {% endif %}
+  {% if content.is_poll and poll_stats is defined and content.id in poll_stats %}
+    <div class="poll-block">
+      {% set stats = poll_stats[content.id] %}
+      {% set voted_option_id = user_voted_option.get(content.id) if user_voted_option is defined else none %}
+      {% if voted_option_id is none %}
+        <form method="post" action="{{ url_for('social.vote_on_poll', post_id=content.id) }}" class="poll-vote-form">
+          <div class="poll-options">
+            {% for row in stats %}
+              <label class="poll-option-row">
+                <input type="radio" name="option_id" value="{{ row.option_id }}" required>
+                <span>{{ row.label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <button type="submit">Vote</button>
+        </form>
+      {% else %}
+        <ul class="poll-results">
+          {% for row in stats %}
+            <li class="poll-result-row">
+              <div class="poll-result-label">
+                <span>{{ row.label }}</span>
+                <span class="muted">{{ row.vote_count }} · {{ row.percent }}%</span>
+              </div>
+              <div class="poll-bar" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100">
+                <span class="poll-bar-fill" style="width: {{ row.percent }}%"></span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </div>
   {% endif %}
   {% if content.media_filename %}
     {% if content.media_type == "image" %}

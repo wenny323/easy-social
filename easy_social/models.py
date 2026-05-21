@@ -37,6 +37,7 @@ class User(UserMixin, db.Model):
 
     posts = db.relationship("Post", back_populates="author", lazy="dynamic")
     comments = db.relationship("Comment", back_populates="author", lazy="dynamic")
+    poll_votes = db.relationship("PollVote", back_populates="user", lazy="dynamic")
     following = db.relationship(
         "User",
         secondary=followers,
@@ -69,6 +70,7 @@ class User(UserMixin, db.Model):
 class Post(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     body = db.Column(db.Text, nullable=False, default="")
+    post_kind = db.Column(db.String(20), nullable=False, default="standard", index=True)
     media_filename = db.Column(db.String(255), nullable=True)
     media_type = db.Column(db.String(20), nullable=True)
     created_at = db.Column(
@@ -85,10 +87,19 @@ class Post(db.Model):
         "Comment", back_populates="post", cascade="all, delete-orphan", lazy="dynamic"
     )
     repost_of = db.relationship("Post", remote_side=[id], backref="reposts")
+    poll = db.relationship(
+        "Poll",
+        back_populates="post",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         CheckConstraint(
-            "(length(body) > 0) OR (media_filename IS NOT NULL) OR (repost_of_id IS NOT NULL)",
+            "(post_kind = 'poll' AND length(body) > 0) OR "
+            "(post_kind != 'poll' AND ("
+            "(length(body) > 0) OR (media_filename IS NOT NULL) OR (repost_of_id IS NOT NULL)"
+            "))",
             name="ck_post_has_content",
         ),
     )
@@ -100,6 +111,68 @@ class Post(db.Model):
     @property
     def is_repost(self) -> bool:
         return self.repost_of_id is not None
+
+    @property
+    def is_poll(self) -> bool:
+        return self.post_kind == "poll"
+
+
+class Poll(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("post.id"), nullable=False, unique=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    post = db.relationship("Post", back_populates="poll")
+    options = db.relationship(
+        "PollOption",
+        back_populates="poll",
+        cascade="all, delete-orphan",
+        order_by="PollOption.position",
+    )
+    votes = db.relationship(
+        "PollVote",
+        back_populates="poll",
+        cascade="all, delete-orphan",
+        lazy="dynamic",
+    )
+
+
+class PollOption(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    poll_id = db.Column(db.Integer, db.ForeignKey("poll.id"), nullable=False, index=True)
+    label = db.Column(db.String(200), nullable=False)
+    position = db.Column(db.SmallInteger, nullable=False)
+
+    poll = db.relationship("Poll", back_populates="options")
+    votes = db.relationship("PollVote", back_populates="option", lazy="dynamic")
+
+    __table_args__ = (
+        UniqueConstraint("poll_id", "position", name="uq_poll_option_position"),
+    )
+
+
+class PollVote(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    poll_id = db.Column(db.Integer, db.ForeignKey("poll.id"), nullable=False, index=True)
+    option_id = db.Column(db.Integer, db.ForeignKey("poll_option.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False, index=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    poll = db.relationship("Poll", back_populates="votes")
+    option = db.relationship("PollOption", back_populates="votes")
+    user = db.relationship("User", back_populates="poll_votes")
+
+    __table_args__ = (
+        UniqueConstraint("poll_id", "user_id", name="uq_poll_vote_once"),
+    )
 
 
 class Comment(db.Model):
