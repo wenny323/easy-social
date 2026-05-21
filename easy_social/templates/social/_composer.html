@@ -1,4 +1,9 @@
-<form method="post" action="{{ url_for('social.create_post') }}" enctype="multipart/form-data" class="composer">
+<div class="composer-tabs" data-composer-tabs>
+  <label><input type="radio" name="composer_mode" value="standard" checked data-composer-mode> Post</label>
+  <label><input type="radio" name="composer_mode" value="poll" data-composer-mode> Poll</label>
+</div>
+
+<form method="post" action="{{ url_for('social.create_post') }}" enctype="multipart/form-data" class="composer" data-composer-standard>
   <textarea name="body" rows="4" maxlength="2000" placeholder="What is happening?"></textarea>
   <div class="composer-preview" data-media-preview hidden>
     <div class="composer-preview-frame" data-media-preview-frame></div>
@@ -13,5 +18,19 @@
       <input type="file" name="media" accept="image/*,video/*" data-media-input>
     </label>
     <button type="submit">Post</button>
+  </div>
+</form>
+
+<form method="post" action="{{ url_for('social.create_poll_post') }}" class="composer composer-poll" data-composer-poll hidden>
+  <textarea name="body" rows="3" maxlength="2000" placeholder="Poll question"></textarea>
+  <fieldset class="poll-option-fields">
+    <legend>Poll options (2–4)</legend>
+    <label>Option 1 <input name="option_1" maxlength="200" required></label>
+    <label>Option 2 <input name="option_2" maxlength="200" required></label>
+    <label>Option 3 <input name="option_3" maxlength="200"></label>
+    <label>Option 4 <input name="option_4" maxlength="200"></label>
+  </fieldset>
+  <div class="composer-actions">
+    <button type="submit">Post poll</button>
   </div>
 </form>

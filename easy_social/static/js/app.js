@@ -80,8 +80,34 @@
     });
   }
 
+  function setupComposerTabs(root) {
+    const standard = root.querySelector("[data-composer-standard]");
+    const poll = root.querySelector("[data-composer-poll]");
+    const modes = root.querySelectorAll("[data-composer-mode]");
+    if (!standard || !poll || !modes.length) {
+      return;
+    }
+
+    function show(mode) {
+      const isPoll = mode === "poll";
+      standard.hidden = isPoll;
+      poll.hidden = !isPoll;
+    }
+
+    modes.forEach(function (input) {
+      input.addEventListener("change", function () {
+        if (input.checked) {
+          show(input.value);
+        }
+      });
+    });
+    const checked = root.querySelector("[data-composer-mode]:checked");
+    show(checked ? checked.value : "standard");
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll("form.composer").forEach(setupComposer);
+    document.querySelectorAll("[data-composer-tabs]").forEach(setupComposerTabs);
+    document.querySelectorAll("form.composer[data-composer-standard]").forEach(setupComposer);
 
     document.querySelectorAll("[data-captcha-refresh]").forEach(function (btn) {
       btn.addEventListener("click", function () {

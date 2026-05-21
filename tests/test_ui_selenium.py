@@ -225,3 +225,32 @@ def test_following_user_adds_their_posts_to_feed(browser, live_server):
 
     browser.get(f"{live_server}/")
     wait_for_text(browser, "Bob browser update")
+
+
+@pytest.mark.ui
+def test_user_can_create_poll_and_see_vote_percentages(browser, live_server):
+    register_via_ui(browser, live_server, "pollalice")
+    browser.find_element(By.CSS_SELECTOR, 'input[data-composer-mode][value="poll"]').click()
+    poll_form = WebDriverWait(browser, 10).until(
+        EC.visibility_of_element_located((By.CSS_SELECTOR, "form[data-composer-poll]"))
+    )
+    set_field_value(browser, poll_form.find_element(By.NAME, "body"), "Best fruit?")
+    set_field_value(browser, poll_form.find_element(By.NAME, "option_1"), "Apple")
+    set_field_value(browser, poll_form.find_element(By.NAME, "option_2"), "Banana")
+    submit_form(browser, poll_form)
+    wait_for_text(browser, "Best fruit?")
+
+    vote_form = browser.find_element(By.CSS_SELECTOR, "form.poll-vote-form")
+    vote_form.find_element(By.CSS_SELECTOR, 'input[type="radio"]').click()
+    submit_form(browser, vote_form)
+    wait_for_text(browser, "100")
+
+    logout_via_ui(browser)
+    register_via_ui(browser, live_server, "pollbob")
+    browser.get(f"{live_server}/explore")
+    wait_for_text(browser, "Best fruit?")
+    vote_form = browser.find_element(By.CSS_SELECTOR, "form.poll-vote-form")
+    radios = vote_form.find_elements(By.CSS_SELECTOR, 'input[type="radio"]')
+    radios[1].click()
+    submit_form(browser, vote_form)
+    wait_for_text(browser, "50")
